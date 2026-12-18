@@ -1,0 +1,30 @@
+app:
+  id: "7720557345490714650"
+  name: '迁徙'
+  slogan: '在一条无法回头的路上，走过四十年。'
+  description: |-
+    【PICO Space Program 参赛作品】
+    《迁徙》是一款第一人称 3D 叙事步行游戏。你将从 1986 年的乡村出发，通过晾衣、包包子、收拾行李等日常互动走到 2026 年，在超现实空间与历史数据中重访四十年的个人记忆与时代变迁。
+  tags:
+    - vibelab_server_all_apps_type_other
+  category: game
+  icon: assets/icon.jpg
+  landscape: assets/poster.png
+  detail_images:
+    - assets/detail-01.png
+    - assets/detail-02.png
+    - assets/detail-03.png
+    - assets/detail-04.png
+    - assets/detail-05.png
+  videos: []
+version:
+  name: '1.0.0'
+  notes: '首次提交《迁徙》V33 WebXR 作品展示，包含 1986 至 2026 年的叙事步行体验。'
+build:
+  repo_url: https://github.com/gecunning1/migration-pico-vr
+  repo_visibility: public
+  tech_stack: WebXR
+  ai_tool: Claude Code
+  ai_model: Claude Opus 5.5
+  features:
+    - none
