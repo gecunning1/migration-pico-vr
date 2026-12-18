@@ -1,0 +1,530 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <link rel="icon" href="data:," />
+    <link rel="manifest" href="./pico-manifest.json" />
+    <link rel="preload" href="./fonts/LifeSerif.woff2" as="font" type="font/woff2" crossorigin />
+    <title>Migration: One Road Home</title>
+    <meta name="description" content="A first-person narrative walk along one road round a tiny planet, from 1986 to 2026: eighteen memories of migration in China, and seven interludes between them: a plank bridge that forks off the road and climbs round a mountain of textbooks above exam desks that reach the horizon, a green train with a year in each carriage, a new town rising around you, a quay at Ningbo, forking off the road too, where containers are lowered from the sky until the autumn of 2008 takes them away, a rail network that turns the whole planet inside out overhead, a city that lifts off the ground as you come near and rolls itself up into a tube overhead, its cars floating among the houses, and, straight on through the back door of a video meeting, the same rented room door after door until its walls fall open under blossoming trees. Do a small thing with your hands in each memory, solve a few quiet puzzles, see the real statistics of each year and watch the planet grow behind you. Each memory is closed at a threshold of its own until its work is done: grandma's wicker gate, a dorm compound's folding gate, a corridor door, the office's glass doors, a conveyor across the shop floor, the station's ticket gates. Some moments ask you to stop and look: up at a rented room filled with meeting windows before you may shut the laptop, back at the room of three years as its walls fall. Pause, and a worn travel journal opens: the menu and settings written by hand beside the old photograph the journey began with. On the title screen, drag the little planet to turn it. WASD to walk, mouse to look, click or drag glowing things; on a phone, the stick at the lower left to walk and swipes to look." />
+    <style>
+      html,
+      body,
+      #viewport {
+        margin: 0;
+        width: 100%;
+        height: 100%;
+      }
+
+      html,
+      body {
+        overflow: hidden;
+        overscroll-behavior: none;
+        background: #05060f;
+        /* panels scroll by a swipe; the page itself never zooms by a pinch or a double tap */
+        touch-action: pan-x pan-y;
+      }
+
+      #viewport {
+        position: fixed;
+        inset: 0;
+        width: 100vw;
+        height: 100vh;
+        height: 100dvh;
+        overflow: hidden;
+        /* the notch and the home bar of a phone (read by the surface template) */
+        --surface-viewport-safe-top: env(safe-area-inset-top, 0px);
+        --surface-viewport-safe-right: env(safe-area-inset-right, 0px);
+        --surface-viewport-safe-bottom: env(safe-area-inset-bottom, 0px);
+        --surface-viewport-safe-left: env(safe-area-inset-left, 0px);
+        -webkit-touch-callout: none;
+        -webkit-tap-highlight-color: transparent;
+        -webkit-text-size-adjust: 100%;
+        text-size-adjust: 100%;
+      }
+
+      #app {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        transform-origin: 0 0;
+      }
+
+      :where(#app > canvas) {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+
+      :root {
+        --cream: #fff7ea;
+        --warm: #ffd9b0;
+        --serif: "LifeSerif", "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", "SimSun", serif;
+        --sans: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "WenQuanYi Zen Hei", sans-serif;
+      }
+
+      #app canvas { outline: none; touch-action: none; }
+
+      #boot-loading {
+        position: absolute;
+        inset: 0;
+        z-index: 20;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 18px;
+        background: radial-gradient(ellipse at 50% 40%, #1a1830 0%, #05060f 70%);
+        color: var(--cream);
+        font-family: var(--serif);
+        letter-spacing: 0.32em;
+        text-align: center;
+      }
+      #boot-loading .boot-title { font-size: 34px; padding-left: 0.32em; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+      #boot-loading .boot-title .title-mark { height: 76px; }
+      #boot-loading .boot-title .title-sub { font-size: 11px; }
+      #boot-loading .boot-text { font-size: 13px; opacity: 0.7; font-family: var(--sans); letter-spacing: 0.2em; max-width: 80vw; line-height: 1.8; }
+      #boot-loading .boot-orb {
+        width: 54px; height: 54px; border-radius: 50%;
+        background: radial-gradient(circle at 35% 30%, #d8f0c8 0%, #7fb38a 45%, #2f5f58 100%);
+        box-shadow: 0 0 40px rgba(160, 210, 255, 0.35);
+        animation: boot-spin 3.2s linear infinite;
+      }
+      #boot-loading.error .boot-orb { filter: grayscale(1); animation: none; }
+      @keyframes boot-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+      /* index.html opened straight from the disk: which file of the folder starts the game instead (script at the end). */
+      #boot-loading .boot-file { display: flex; flex-direction: column; align-items: center; gap: 12px; max-width: min(640px, 88vw); font-family: var(--sans); letter-spacing: 0.04em; line-height: 1.75; }
+      #boot-loading .boot-file .lead { font-size: 18px; }
+      #boot-loading .boot-file .name { display: inline-block; margin: 0 0.3em; padding: 0 0.45em; border: 1px solid rgba(255, 217, 176, 0.45); border-radius: 4px; color: var(--warm); font-family: Consolas, Menlo, monospace; letter-spacing: 0; white-space: nowrap; }
+      #boot-loading .boot-file .note { font-size: 13px; opacity: 0.72; }
+      #boot-loading .boot-file .path { font-size: 12px; opacity: 0.5; letter-spacing: 0; overflow-wrap: anywhere; user-select: text; }
+
+      .ui-layer { position: absolute; inset: 0; pointer-events: none; color: var(--cream); font-family: var(--sans); user-select: none; }
+      .vignette { position: absolute; inset: 0; background: radial-gradient(ellipse at center, rgba(0,0,0,0) 58%, rgba(38, 22, 14, 0.34) 100%); }
+      .fade { position: absolute; inset: 0; background: #05060f; opacity: 0; transition: opacity 600ms ease; }
+
+      .letterbox { position: absolute; inset: 0; pointer-events: none; }
+      .letterbox-bar { position: absolute; left: 0; right: 0; height: 8.5vh; background: rgba(14, 11, 9, 0.86); transition: transform 1100ms cubic-bezier(0.22, 0.8, 0.3, 1); }
+      .letterbox-bar.top { top: 0; transform: translateY(-100%); }
+      .letterbox-bar.bottom { bottom: 0; transform: translateY(100%); }
+      .letterbox.show .letterbox-bar { transform: none; }
+      .crosshair { position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%; background: rgba(255, 247, 234, 0.9); box-shadow: 0 0 6px rgba(0, 0, 0, 0.45); transition: width 160ms, height 160ms, margin 160ms, background 160ms, opacity 200ms; box-sizing: border-box; }
+      .crosshair.hidden { opacity: 0; }
+      .crosshair.target { width: 28px; height: 28px; margin: -14px 0 0 -14px; background: rgba(255, 213, 154, 0.12); border: 2px solid #ffd59a; box-shadow: 0 0 14px rgba(255, 196, 120, 0.75); }
+      .crosshair.grab { width: 18px; height: 18px; margin: -9px 0 0 -9px; background: rgba(255, 213, 154, 0.45); border: 2px solid #ffe3b8; }
+
+      .gesture { position: absolute; left: 0; top: 0; width: 0; height: 0; opacity: 0; transition: opacity 250ms; pointer-events: none; will-change: transform; }
+      .gesture.show { opacity: 1; }
+      .gesture-ring { position: absolute; left: -24px; top: -24px; width: 48px; height: 48px; border-radius: 50%; box-sizing: border-box; border: 2px solid #ffd59a; box-shadow: 0 0 16px rgba(255, 196, 120, 0.75); animation: gesture-pulse 1.4s ease-in-out infinite; }
+      .gesture[data-kind="turn"] .gesture-ring { border-style: dashed; animation: gesture-spin 2.6s linear infinite; }
+      .gesture.grabbing .gesture-ring { background: rgba(255, 213, 154, 0.25); animation: none; }
+      .gesture-arrow { position: absolute; left: 0; top: 0; width: 0; height: 0; }
+      .gesture-arrow span { position: absolute; left: 30px; top: -2px; width: 58px; height: 4px; border-radius: 2px; background: linear-gradient(90deg, rgba(255, 217, 154, 0), #ffd59a); animation: gesture-slide 1.25s ease-in-out infinite; }
+      .gesture-arrow span::after { content: ""; position: absolute; right: -8px; top: -6px; border-left: 12px solid #ffd59a; border-top: 8px solid transparent; border-bottom: 8px solid transparent; }
+      .gesture[data-kind="turn"] .gesture-arrow, .gesture[data-kind="press"] .gesture-arrow, .gesture[data-kind="click"] .gesture-arrow, .gesture[data-kind="closer"] .gesture-arrow, .gesture.grabbing .gesture-arrow { display: none; }
+      .gesture-text { position: absolute; left: 0; top: -70px; transform: translateX(-50%); width: max-content; max-width: min(420px, 80vw); padding-left: 14px; padding-right: 14px; box-sizing: border-box; text-align: center; font-size: 13px; letter-spacing: 0.06em; }
+      .gesture-text { padding-top: 5px; padding-bottom: 5px; border-radius: 16px; background: rgba(34, 24, 18, 0.55); backdrop-filter: blur(4px); white-space: normal; text-shadow: 0 1px 6px rgba(0, 0, 0, 0.5); }
+      .gesture.grabbing .gesture-text { opacity: 0; }
+      .gesture-sweep { display: none; position: absolute; left: -46px; top: 34px; width: 92px; height: 4px; }
+      .gesture[data-kind="sweep"] .gesture-sweep { display: block; }
+      .gesture[data-kind="sweep"] .gesture-arrow { display: none; }
+      .gesture-sweep span { position: absolute; left: 10px; top: 0; width: 72px; height: 4px; border-radius: 2px; background: #ffd59a; box-shadow: 0 0 10px rgba(255, 196, 120, 0.7); animation: gesture-sweep 0.8s ease-in-out infinite alternate; }
+      .gesture-sweep span::before, .gesture-sweep span::after { content: ""; position: absolute; top: -6px; border-top: 8px solid transparent; border-bottom: 8px solid transparent; }
+      .gesture-sweep span::before { left: -10px; border-right: 12px solid #ffd59a; }
+      .gesture-sweep span::after { right: -10px; border-left: 12px solid #ffd59a; }
+      @keyframes gesture-sweep { from { transform: translateX(-18px); } to { transform: translateX(18px); } }
+      @keyframes gesture-pulse { 0%, 100% { transform: scale(0.92); opacity: 0.75; } 50% { transform: scale(1.08); opacity: 1; } }
+      @keyframes gesture-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+      @keyframes gesture-slide { 0% { transform: translateX(-12px); opacity: 0; } 35% { opacity: 1; } 100% { transform: translateX(26px); opacity: 0; } }
+
+      .guide-tag { position: absolute; left: 0; top: 0; width: 0; height: 0; opacity: 0; transition: opacity 220ms; pointer-events: none; will-change: transform; }
+      .guide-tag.show { opacity: 1; }
+      .guide-tag span { position: absolute; left: 0; bottom: 12px; transform: translateX(-50%); padding: 4px 13px; border-radius: 999px; background: rgba(34, 24, 18, 0.58); backdrop-filter: blur(4px); color: #fff6e6; font-size: 14px; letter-spacing: 0.12em; white-space: nowrap; text-shadow: 0 1px 6px rgba(0, 0, 0, 0.45); }
+      .guide-tag span::after { content: ""; position: absolute; left: 50%; bottom: -6px; margin-left: -6px; border-left: 6px solid transparent; border-right: 6px solid transparent; border-top: 6px solid rgba(34, 24, 18, 0.58); }
+      .hint { position: absolute; left: 50%; bottom: 28px; transform: translate(-50%, 10px); padding: 10px 22px; border-radius: 22px; background: rgba(34, 24, 18, 0.5); backdrop-filter: blur(6px); font-size: 16px; line-height: 1.45; letter-spacing: 0.06em; opacity: 0; transition: opacity 300ms, transform 300ms; width: max-content; max-width: min(760px, calc(100% - 64px)); text-align: center; text-wrap: balance; overflow-wrap: break-word; box-sizing: border-box; }
+      .hint.show { opacity: 1; transform: translate(-50%, 0); }
+
+      .caption { position: absolute; left: 50%; bottom: 86px; transform: translateX(-50%); width: min(780px, calc(100% - 64px)); text-align: center; opacity: 0; transition: opacity 500ms; font-family: var(--serif); text-shadow: 0 2px 12px rgba(30, 20, 12, 0.75); }
+      .caption.show { opacity: 1; }
+      .caption-title { font-size: 14px; letter-spacing: 0.32em; color: var(--warm); margin-bottom: 8px; }
+      .caption-body { font-size: 22px; line-height: 1.6; letter-spacing: 0.04em; }
+      .caption-source { font-size: 12px; opacity: 0.78; margin-top: 8px; font-family: var(--sans); letter-spacing: 0.04em; }
+
+      .chapter { position: absolute; left: var(--chapter-x, 32px); top: var(--chapter-y, 26px); opacity: 0; transform: translateY(-6px); transition: opacity 900ms, transform 900ms; font-family: var(--serif); text-shadow: 0 2px 14px rgba(30, 20, 12, 0.6); }
+      .chapter.show { opacity: 1; transform: none; }
+      .chapter.pinned { opacity: 1; transform: none; outline: 1px dashed rgba(255, 217, 176, 0.6); outline-offset: 6px; }
+      .chapter-code { font-size: 13px; letter-spacing: 0.34em; color: var(--warm); }
+      .chapter-title { font-size: 30px; letter-spacing: 0.14em; margin-top: 4px; }
+      .chapter-sub { font-size: 14px; opacity: 0.85; margin-top: 4px; letter-spacing: 0.12em; }
+
+      .toast { position: absolute; left: 50%; top: 96px; transform: translate(-50%, -6px); padding: 8px 18px; border-radius: 18px; background: rgba(34, 24, 18, 0.55); font-size: 14px; line-height: 1.45; opacity: 0; transition: opacity 300ms, transform 300ms; width: max-content; max-width: calc(100% - 64px); text-align: center; box-sizing: border-box; letter-spacing: 0.05em; }
+      .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+      .opening-line { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font-family: var(--serif); font-size: 30px; letter-spacing: 0.22em; opacity: 0; transition: opacity 900ms; text-align: center; text-shadow: 0 2px 20px rgba(0, 0, 0, 0.7); width: max-content; max-width: calc(100% - 64px); line-height: 1.5; text-wrap: balance; }
+      .opening-line.show { opacity: 1; }
+      .opening-line[data-style="year"] { font-size: 68px; letter-spacing: 0.32em; font-weight: 700; padding-left: 0.32em; }
+      .opening-line[data-style="ending"] { top: auto; bottom: 11%; transform: translate(-50%, 0); font-size: 26px; letter-spacing: 0.16em; }
+      .opening-title { position: absolute; left: 50%; top: 40%; transform: translate(-50%, -50%); font-family: var(--serif); font-size: clamp(46px, 8vw, 104px); font-weight: 700; letter-spacing: 0.36em; padding-left: 0.36em; opacity: 0; transition: opacity 1300ms; text-shadow: 0 4px 32px rgba(0, 0, 0, 0.6); white-space: nowrap; }
+      .opening-sub { position: absolute; left: 50%; top: calc(40% + clamp(46px, 7vw, 88px)); transform: translateX(-50%); font-size: 13px; letter-spacing: 0.55em; padding-left: 0.55em; opacity: 0; transition: opacity 1500ms; width: max-content; max-width: calc(100% - 48px); text-align: center; color: var(--warm); }
+      .opening-title.show, .opening-sub.show { opacity: 1; }
+      .skip-hint { position: absolute; right: 28px; bottom: 24px; font-size: 13px; opacity: 0; transition: opacity 600ms; letter-spacing: 0.12em; }
+      .skip-hint.show { opacity: 0.72; }
+      .ui-layer.playing .skip-hint { display: none; }
+
+      .screens { position: absolute; inset: 0; pointer-events: none; }
+      /* (centred by auto margins, not a transform: a transformed panel does not scroll by touch on a phone) */
+      .screen { pointer-events: auto; position: absolute; inset: 0; margin: auto; height: -webkit-fit-content; height: fit-content; width: min(460px, calc(100% - 48px)); max-height: calc(100% - 48px); overflow: auto; overscroll-behavior: contain; box-sizing: border-box; padding: 34px 40px 26px; border-radius: 22px; background: rgba(32, 22, 18, 0.62); backdrop-filter: blur(14px); color: var(--cream); text-align: center; box-shadow: 0 24px 80px rgba(0, 0, 0, 0.35); font-family: var(--sans); animation: screen-in 700ms ease; }
+      @keyframes screen-in { from { opacity: 0; transform: translateY(4%); } to { opacity: 1; transform: none; } }
+      .screen-title { font-family: var(--serif); font-size: 40px; font-weight: 700; letter-spacing: 0.3em; padding-left: 0.3em; }
+      .screen-title.small { font-size: 30px; }
+      .screen-sub { margin-top: 8px; font-size: 14px; opacity: 0.82; letter-spacing: 0.22em; }
+      .screen-body { margin-top: 14px; }
+      .screen-body p { margin: 6px 0; font-family: var(--serif); font-size: 17px; line-height: 1.7; }
+      .screen-buttons { display: flex; flex-direction: column; gap: 12px; margin: 26px 0 20px; }
+      .btn { pointer-events: auto; min-height: 46px; padding: 6px 24px; line-height: 1.3; overflow-wrap: break-word; hyphens: auto; border-radius: 999px; border: 1px solid rgba(255, 247, 234, 0.35); background: rgba(255, 247, 234, 0.08); color: var(--cream); font-size: 16px; letter-spacing: 0.14em; cursor: pointer; font-family: var(--serif); transition: background 200ms, transform 150ms; }
+      .btn:hover { background: rgba(255, 247, 234, 0.18); transform: translateY(-1px); }
+      .btn.primary { background: linear-gradient(135deg, #f7ba7f, #ec8a5f); border-color: transparent; color: #2c1a12; font-weight: 700; }
+      .btn.primary:hover { filter: brightness(1.06); }
+      .btn.ghost { background: transparent; opacity: 0.82; }
+      .controls-help { display: grid; gap: 6px; font-size: 13px; opacity: 0.86; text-align: start; margin: 0 auto; max-width: 340px; }
+      .help-row { display: flex; justify-content: space-between; gap: 16px; }
+      .help-key { color: var(--warm); letter-spacing: 0.08em; flex: none; }
+      .help-text { text-align: end; }
+      .screen-foot { margin-top: 14px; font-size: 12px; opacity: 0.6; letter-spacing: 0.1em; }
+      /* ---- the main menu: the little planet floats still in the middle of space (the 3D view, framed by MenuView);
+         the title in the band above it, the way in in the band below, in a plain sans ---- */
+      .screen.menu-space { inset: 0; margin: 0; width: auto; height: auto; max-height: none; padding: 0; overflow: hidden; border-radius: 0; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; display: flex; flex-direction: column; align-items: center; text-align: center; pointer-events: none; animation: none; font-family: var(--sans); transition: opacity var(--menu-out, 600ms) ease; }
+      .screen.menu-space.leaving { opacity: 0; }
+      .screen.menu-space.leaving * { pointer-events: none !important; }
+      .menu-band { flex: 1 1 0; min-height: 0; display: flex; align-items: center; justify-content: center; }
+      .menu-band.top { padding-top: var(--surface-safe-top, 0px); }
+      .menu-band.bottom { padding-bottom: var(--surface-safe-bottom, 0px); flex-direction: column; gap: clamp(4px, 1vh, 10px); }
+      /* V19: how to look at the little planet (turn it, draw it closer), faint under the way in; while it is drawn close
+         the title and the way in step back so the planet can be looked at */
+      .menu-hint { font-size: clamp(11px, 1.5vh, 13px); letter-spacing: 0.18em; color: rgba(255, 244, 228, 0.42); max-width: min(92vw, 640px); text-align: center; line-height: 1.5; animation: menu-hint-in 1800ms 2600ms ease both; pointer-events: none; }
+      html:not([data-script="cjk"]) .menu-hint { letter-spacing: 0.06em; }
+      @keyframes menu-hint-in { from { opacity: 0; } to { opacity: 1; } }
+      .screen.menu-space .menu-title, .screen.menu-space .menu-band.bottom { transition: opacity 500ms ease; }
+      .screen.menu-space.zoomed .menu-title { opacity: 0.16; }
+      .screen.menu-space.zoomed .menu-band.bottom { opacity: 0.55; }
+      /* (as tall as the planet with its clouds: MenuView frames its body at 0.48 of the height, or 0.7 of the width, its
+         centre 4 % of the height below the middle; the bands share the rest as the planet leaves it, more above it) */
+      .menu-band.top { flex-grow: 1.53; }
+      .menu-planet { flex: 0 0 auto; height: min(62%, 90vw); }
+      .screen.menu-space .menu-title { margin: 0; padding: 0; display: flex; flex-direction: column; align-items: center; gap: clamp(8px, 1.6vh, 16px); font-size: 16px; line-height: 1; letter-spacing: normal; white-space: nowrap; color: #fff; animation: menu-in 1600ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+      /* The title mark (V15.5): 「迁徙」 as two characters of long thin white lines and round dots in an inline SVG
+         (src/ui/TitleMark.ts), each its own group (drifting with the mouse in the menu), the words under it. */
+      .title-mark { display: block; height: 100%; width: auto; overflow: visible; --tm-ink: #f7f2ea; --tm-accent: #fffaf2; }
+      .title-mark.tone-dark { --tm-ink: #1f1a16; --tm-accent: #1f1a16; }
+      .title-mark .tm-char { transform-box: fill-box; transform-origin: center; }
+      .title-mark .tm-line { fill: none; stroke: var(--tm-ink); stroke-linecap: round; stroke-linejoin: round; }
+      .title-mark .tm-dot { fill: var(--tm-accent); transform-box: fill-box; transform-origin: center; }
+      .title-mark.tone-light { filter: drop-shadow(0 0 8px rgba(255, 246, 232, 0.3)) drop-shadow(0 4px 22px rgba(0, 0, 0, 0.55)); }
+      /* written in: every stroke in its turn (--i), the dots landing in their places */
+      .title-mark.drawing .tm-line { stroke-dasharray: 1 1; animation: tm-line 460ms calc(220ms + var(--i) * 125ms) cubic-bezier(0.6, 0.05, 0.35, 1) both; }
+      @keyframes tm-line { from { stroke-dashoffset: 1; opacity: 0; } 4% { opacity: 1; } to { stroke-dashoffset: 0; opacity: 1; } }
+      .title-mark.drawing .tm-dot { animation: tm-dot 900ms calc(220ms + var(--i) * 125ms) cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+      @keyframes tm-dot { from { opacity: 0; transform: scale(0.2); } 55% { opacity: 1; transform: scale(1.25); } to { opacity: 1; transform: scale(1); } }
+      @media (prefers-reduced-motion: reduce) { .title-mark.drawing .tm-line, .title-mark.drawing .tm-dot { animation: none; } }
+      .menu-title .title-mark { height: clamp(62px, min(15.5vh, 29vw), 198px); }
+      .title-sub { font-family: var(--serif); font-size: clamp(10px, 1.5vh, 14px); font-weight: 400; letter-spacing: 0.62em; padding-left: 0.62em; color: rgba(255, 244, 228, 0.62); text-transform: uppercase; white-space: nowrap; }
+      .title-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
+      .menu-actions { display: flex; pointer-events: auto; animation: menu-in 1600ms 240ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+      .screen.menu-space.again .menu-title, .screen.menu-space.again .menu-actions { animation: none; }
+      @keyframes menu-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+      /* The way in (V15.2): no frame, only the words, slowly breathing in and out (held bright while pointed at). */
+      .menu-space .btn.menu-main { min-height: 0; padding: 14px 40px 14px calc(40px + 0.42em); border: 0; border-radius: 0; background: none; box-shadow: none; color: var(--cream); font-family: var(--sans); font-size: clamp(16px, 2.2vh, 22px); font-weight: 400; letter-spacing: 0.42em; text-shadow: 0 0 18px rgba(255, 240, 220, 0.32); animation: menu-blink 2800ms ease-in-out 1900ms infinite; transition: color 260ms, text-shadow 260ms; }
+      .menu-space .btn.menu-main:hover, .menu-space .btn.menu-main:focus-visible { background: none; color: #fff; text-shadow: 0 0 22px rgba(255, 244, 228, 0.78); transform: none; outline: none; animation: none; }
+      @keyframes menu-blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.26; } }
+      @media (prefers-reduced-motion: reduce) { .menu-space .btn.menu-main { animation: none; } }
+      #app.touch .menu-space .btn.menu-main { min-height: 48px; }
+      /* (words written in letters run longer: smaller and closer; joined scripts are not spaced apart) */
+      html:not([data-script="cjk"]) .title-sub { letter-spacing: 0.32em; padding-left: 0.32em; font-size: clamp(11px, 1.7vh, 16px); }
+      html:not([data-script="cjk"]) .menu-space .btn.menu-main { letter-spacing: 0.16em; padding-left: calc(38px + 0.16em); }
+      html:is([data-script="arabic"], [data-script="thai"], [data-script="hebrew"]) .title-sub { letter-spacing: 0; padding-left: 0; }
+      html[data-script="arabic"] .menu-space .btn.menu-main, html[data-script="thai"] .menu-space .btn.menu-main { letter-spacing: 0; padding-inline: 38px; }
+      .settings-grid { display: grid; gap: 10px; margin-top: 20px; text-align: start; }
+      .set-row { display: grid; grid-template-columns: minmax(92px, 36%) 1fr minmax(64px, max-content); align-items: center; gap: 10px; font-size: 14px; }
+      .set-row > .btn, .set-row > .set-choices { grid-column: 2 / 4; justify-self: start; }
+      .set-label { letter-spacing: 0.08em; opacity: 0.9; overflow-wrap: break-word; hyphens: auto; min-width: 0; }
+      .set-value { text-align: end; font-variant-numeric: tabular-nums; color: var(--warm); white-space: nowrap; }
+      .set-range { width: 100%; accent-color: #f0a46e; pointer-events: auto; cursor: pointer; }
+      .set-choices { display: flex; flex-wrap: wrap; gap: 8px; }
+      .btn.small { min-height: 32px; padding: 4px 16px; font-size: 14px; letter-spacing: 0.08em; }
+      .credits-screen { width: min(560px, calc(100% - 48px)); display: flex; flex-direction: column; }
+      .credits-screen > * { flex: none; }
+      .credits-screen > .credits-list { flex: 0 1 auto; min-height: 0; }
+      .credits-list { margin-top: 16px; text-align: start; max-height: min(60vh, 520px); overflow: auto; padding-inline-end: 6px; overscroll-behavior: contain; touch-action: pan-y; }
+      .credits-group { margin: 14px 0 6px; font-size: 13px; letter-spacing: 0.2em; color: var(--warm); }
+      .credits-row { padding: 8px 0; border-top: 1px solid rgba(255, 247, 234, 0.12); }
+      .credits-title { font-family: var(--serif); font-size: 15px; }
+      .credits-meta, .credits-note { font-size: 12px; opacity: 0.78; margin-top: 2px; }
+      .credits-link { display: inline-block; margin-top: 2px; font-size: 12px; color: #f7c896; word-break: break-all; pointer-events: auto; }
+      /* The film layers: the black title card of a new journey; the white, the moving charts and the title at its end. */
+      .film { position: absolute; inset: 0; display: none; opacity: 0; pointer-events: none; user-select: none; }
+      .film.on { display: block; }
+      .film-running canvas { cursor: none !important; }
+      .film-black { background: #000; }
+      .film-line { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: max-content; max-width: calc(100% - 64px); color: #fff; font-family: var(--serif); font-size: clamp(20px, 2.3vw, 32px); line-height: 1.7; letter-spacing: 0.3em; padding-left: 0.3em; text-align: center; opacity: 0; }
+      .film-white { background: #fff; color: #161616; }
+      /* The figures of the end as moving charts: one SVG scaled whole into the window. */
+      .data-stage { position: absolute; inset: 0; visibility: hidden; }
+      /* (laid out left to right in every language: the charts keep their layout, RTL words keep their own order) */
+      .data-stage svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; direction: ltr; }
+      .ending-skip { --skip-progress: 0; position: absolute; right: max(18px, env(safe-area-inset-right, 0px)); bottom: max(18px, env(safe-area-inset-bottom, 0px)); display: flex; align-items: center; gap: 10px; min-width: 112px; min-height: 46px; padding: 10px 16px; overflow: hidden; border: 1px solid #b8b8b8; border-radius: 24px; background: rgba(255, 255, 255, 0.94); color: #555; font-family: var(--sans); cursor: pointer; pointer-events: auto; touch-action: none; user-select: none; -webkit-user-select: none; }
+      .ending-skip[hidden] { display: none; }
+      .ending-skip::before { content: ''; position: absolute; inset: 0; background: #dedbd4; transform: scaleX(var(--skip-progress)); transform-origin: left center; pointer-events: none; }
+      .ending-skip span { position: relative; }
+      .ending-skip-label { font-size: 13px; letter-spacing: 0.15em; }
+      .ending-skip-hold { font-size: 10px; letter-spacing: 0.08em; color: #777; }
+      .ending-skip:focus-visible { outline: 2px solid #555; outline-offset: 4px; }
+      .ending-skip.holding { border-color: #777; color: #111; }
+      .data-stage .dv-serif { font-family: var(--serif); }
+      .data-stage .dv-sans { font-family: var(--sans); }
+      .data-stage .dv-figure { font-variant-numeric: lining-nums tabular-nums; }
+      .data-stage .dv-year { letter-spacing: 0.16em; }
+      .data-stage .dv-title { letter-spacing: 0.08em; }
+      /* The title's size follows the shorter side of the window; the buttons sit right under it (never on it). */
+      .final-title { --mark-h: clamp(62px, min(15.5vw, 25vh), 220px); position: absolute; left: 50%; top: 40%; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: clamp(8px, 1.6vh, 16px); color: #111; opacity: 0; white-space: nowrap; max-width: calc(100% - 32px); }
+      .final-title .title-mark { height: var(--mark-h); }
+      .final-title .title-sub { color: rgba(30, 26, 22, 0.55); }
+      .final-actions { position: absolute; left: 50%; top: calc(40% + clamp(62px, min(15.5vw, 25vh), 220px) * 0.5 + clamp(30px, 6vh, 58px)); transform: translateX(-50%); display: flex; gap: 14px; opacity: 0; transition: opacity 1200ms ease; pointer-events: none; }
+      .final-actions.on { opacity: 1; pointer-events: auto; }
+      .final-actions .btn { min-width: 150px; color: #1d1d1d; border-color: rgba(0, 0, 0, 0.26); background: rgba(0, 0, 0, 0.02); }
+      .final-actions .btn:hover { background: rgba(0, 0, 0, 0.07); }
+      .final-actions .btn.primary { background: #1d1d1d; border-color: transparent; color: #fff; font-weight: 400; }
+      .final-actions .btn.primary:hover { filter: none; background: #333; }
+      .final-foot { position: absolute; left: 50%; bottom: clamp(12px, 3.4vh, 26px); transform: translateX(-50%); width: min(860px, calc(100% - 64px)); text-align: center; font-size: 12px; line-height: 1.7; letter-spacing: 0.06em; color: #858585; opacity: 0; transition: opacity 1200ms ease; }
+      .final-foot.on { opacity: 1; }
+      .perf-panel { position: absolute; left: 12px; bottom: 12px; padding: 8px 12px; border-radius: 10px; background: rgba(10, 12, 18, 0.72); font: 12px/1.5 ui-monospace, Menlo, Consolas, monospace; color: #d8f3ff; white-space: pre; display: none; pointer-events: none; }
+      .perf-panel.show { display: block; }
+
+      /* The language picker: every language by its own name, a grid that scrolls by touch on a small landscape screen. */
+      .screen.again { animation: none; }
+      /* (a column: the title and the way back keep their size, the list takes what is left of the screen and scrolls) */
+      .language-screen { width: min(660px, calc(100% - 32px)); display: flex; flex-direction: column; }
+      .language-screen > * { flex: none; }
+      .language-screen > .lang-grid { flex: 0 1 auto; min-height: 0; }
+      .lang-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(146px, 1fr)); gap: 10px; margin-top: 18px; padding: 4px; max-height: min(52vh, 440px); overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; touch-action: pan-y; }
+      .lang-card { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 62px; padding: 9px 12px; border-radius: 16px; border: 1px solid rgba(255, 247, 234, 0.22); background: rgba(255, 247, 234, 0.06); color: var(--cream); cursor: pointer; pointer-events: auto; transition: background 160ms, border-color 160ms; -webkit-tap-highlight-color: transparent; }
+      .lang-card:hover, .lang-card:focus-visible { background: rgba(255, 247, 234, 0.15); outline: none; }
+      .lang-card.current { border-color: #f7ba7f; background: rgba(247, 186, 127, 0.2); box-shadow: inset 0 0 0 1px #f7ba7f; }
+      .lang-card.current::after { content: "✓"; position: absolute; top: 5px; inset-inline-end: 10px; color: #f7ba7f; font: 600 13px/1 "Noto Sans", "Segoe UI", Arial, sans-serif; }
+      .lang-card .lang-native { font-size: 17px; font-weight: 600; line-height: 1.3; letter-spacing: 0 !important; }
+      .lang-card .lang-english { font: 11px/1.3 "Noto Sans", "Segoe UI", Roboto, Arial, sans-serif; opacity: 0.66; letter-spacing: 0.02em !important; }
+      .lang-button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; }
+      .lang-button svg { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; }
+      .lang-button-word::after { content: "·"; margin-inline-start: 8px; opacity: 0.55; }
+      .lang-button-name { opacity: 0.9; }
+
+      /* Languages written in letters: none of the wide spacing of Chinese; joined Arabic script and Thai none at all. */
+      html:not([data-script="cjk"]) :where(.ui-layer, .screens, .film, #boot-loading) * { letter-spacing: 0.02em !important; }
+      html:not([data-script="cjk"]) :where(.ui-layer, .screens, .film, #boot-loading) :is(.screen-title, .opening-title, .final-title, .boot-title) { letter-spacing: 0.08em !important; padding-left: 0.08em !important; }
+      html:not([data-script="cjk"]) :where(.ui-layer, .screens, .film, #boot-loading) :is(.opening-sub, .opening-line, .film-line, .chapter-code) { padding-left: 0 !important; }
+      html:is([data-script="arabic"], [data-script="thai"], [data-script="hebrew"]) :where(.ui-layer, .screens, .film, #boot-loading) :is(*, .screen-title) { letter-spacing: 0 !important; }
+      html:is([data-script="arabic"], [data-script="thai"], [data-script="hebrew"]) :where(.ui-layer, .screens, .film, #boot-loading) :is(.screen-title, .opening-title, .final-title, .boot-title) { padding-left: 0 !important; }
+      html:not([data-script="cjk"]) .screen-sub { line-height: 1.5; }
+      /* Right to left: the corners of the HUD change sides. */
+      [dir="rtl"] .chapter { left: auto; right: var(--chapter-x, 32px); text-align: right; }
+      [dir="rtl"] .skip-hint { right: auto; left: 28px; }
+      [dir="rtl"] .perf-panel { left: auto; right: 12px; }
+
+      /* ---- a touch screen: the stick, the pause and recentring buttons, the suggestion to turn the phone ---- */
+      .touch-ui { position: absolute; inset: 0; pointer-events: none; z-index: 6; }
+      .touch-stick { position: absolute; left: 0; top: 0; width: 0; height: 0; opacity: 0; visibility: hidden; transition: opacity 280ms, visibility 0s 280ms; pointer-events: none; }
+      .touch-ui.show-stick .touch-stick { opacity: 0.9; visibility: visible; transition: opacity 280ms; }
+      .touch-ui.show-stick .touch-stick.held { opacity: 1; }
+      .touch-stick-base { position: absolute; left: 0; top: 0; width: calc(var(--stick-r, 56px) * 2); height: calc(var(--stick-r, 56px) * 2); border-radius: 50%; will-change: transform; transition: transform 220ms ease-out; }
+      .touch-stick.held .touch-stick-base { transition: none; }
+      .touch-stick-ring { position: absolute; inset: 0; border-radius: 50%; box-sizing: border-box; border: 2px solid rgba(255, 247, 234, 0.72); background: radial-gradient(circle, rgba(34, 24, 18, 0.2) 0%, rgba(34, 24, 18, 0.46) 100%); box-shadow: 0 2px 14px rgba(0, 0, 0, 0.32), inset 0 0 0 1px rgba(0, 0, 0, 0.12); transition: border-color 160ms, box-shadow 160ms; }
+      .touch-stick-ring::before { content: ""; position: absolute; left: 50%; top: 9px; margin-left: -7px; border-left: 7px solid transparent; border-right: 7px solid transparent; border-bottom: 9px solid rgba(255, 247, 234, 0.85); }
+      .touch-stick-knob { position: absolute; left: 50%; top: 50%; width: calc(var(--stick-r, 56px) * 0.84); height: calc(var(--stick-r, 56px) * 0.84); margin: calc(var(--stick-r, 56px) * -0.42) 0 0 calc(var(--stick-r, 56px) * -0.42); border-radius: 50%; background: radial-gradient(circle at 40% 35%, rgba(255, 250, 240, 0.9), rgba(255, 228, 190, 0.62)); box-shadow: 0 3px 10px rgba(0, 0, 0, 0.32); transition: transform 170ms cubic-bezier(0.3, 1.4, 0.5, 1); }
+      .touch-stick.held .touch-stick-knob { transition: none; }
+      .touch-stick.held .touch-stick-ring { border-color: rgba(255, 213, 154, 0.85); }
+      .touch-stick.run .touch-stick-ring { border-color: #ffd59a; box-shadow: 0 0 18px rgba(255, 196, 120, 0.7); }
+      .touch-btn { position: absolute; display: none; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; border-radius: 50%; border: 1px solid rgba(255, 247, 234, 0.38); background: rgba(34, 24, 18, 0.45); backdrop-filter: blur(6px); color: var(--cream); pointer-events: auto; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+      .touch-btn:active { background: rgba(255, 213, 154, 0.32); }
+      .touch-btn svg { width: 22px; height: 22px; fill: currentColor; }
+      .touch-recenter svg { fill: none; stroke: currentColor; stroke-width: 1.7; }
+      .touch-pause { left: calc(12px + var(--surface-safe-left, 0px)); top: calc(12px + var(--surface-safe-top, 0px)); }
+      .touch-recenter { left: calc(64px + var(--surface-safe-left, 0px)); top: calc(12px + var(--surface-safe-top, 0px)); }
+      .touch-ui.show-pause .touch-pause, .touch-ui.show-recenter .touch-recenter { display: flex; }
+      .rotate-tip { position: absolute; left: 50%; top: calc(66px + var(--surface-safe-top, 0px)); transform: translateX(-50%); display: none; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 10px; width: max-content; max-width: calc(100% - 24px); box-sizing: border-box; padding: 8px 10px 8px 14px; border-radius: 20px; background: rgba(34, 24, 18, 0.66); backdrop-filter: blur(8px); font-size: 14px; line-height: 1.4; text-align: center; pointer-events: auto; }
+      .touch-ui.show-rotate .rotate-tip { display: flex; }
+      .rotate-icon { display: flex; }
+      .rotate-icon svg { width: 30px; height: 30px; fill: none; stroke: #ffd59a; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+      .rotate-tip .btn.small { min-height: 44px; padding: 4px 14px; }
+      .rotate-tip .btn[hidden] { display: none; }
+      .set-note { grid-column: 1 / -1; font-size: 12px; line-height: 1.5; opacity: 0.82; color: var(--warm); text-align: start; }
+      .set-note[hidden], .set-row[hidden] { display: none; }
+      /* the world's prompts make room for the stick (lower left) and the buttons (upper left); the hourglass leaves the host's corner (hourglass.css) */
+      #app.touch .hint { bottom: calc(14px + var(--surface-safe-bottom, 0px)); max-width: min(760px, calc(100% - 2 * var(--stick-space, 200px))); padding: 8px 16px; font-size: 15px; }
+      #app.touch .caption { bottom: calc(64px + var(--surface-safe-bottom, 0px)); width: min(780px, calc(100% - 2 * var(--stick-space, 200px))); }
+      #app.touch .chapter { left: calc(70px + var(--surface-safe-left, 0px)); top: calc(14px + var(--surface-safe-top, 0px)); }
+      #app.touch.portrait .hint { bottom: var(--stick-top, 150px); max-width: calc(100% - 32px); }
+      #app.touch.portrait .caption { bottom: calc(var(--stick-top, 150px) + 52px); width: calc(100% - 32px); }
+      #app.touch.portrait .rotate-tip { top: calc(112px + var(--surface-safe-top, 0px)); }
+      #app.touch.portrait .rotate-tip { gap: 6px 8px; padding: 6px 8px 6px 12px; font-size: 13px; }
+      #app.touch.portrait .rotate-tip .btn.small { padding: 4px 12px; font-size: 13px; letter-spacing: 0.04em; }
+      #app.touch.portrait .rotate-icon svg { width: 26px; height: 26px; }
+      #app.touch.portrait .toast { top: 32%; }
+      #app.touch .btn.small { min-height: 44px; }
+      #app.touch .set-range { height: 44px; margin: 0; }
+      #app.touch .gesture-text { font-size: 14px; }
+      #app.touch canvas, #app.touch .ui-layer { -webkit-user-select: none; user-select: none; }
+      /* Held upright, the moving charts of the end (drawn for a wide screen) lie along the screen's long side: turned
+         sideways, the phone shows them whole and at full size (and a phone that turns its screen shows them upright). */
+      #app.touch.portrait .data-stage { inset: auto; left: 50%; top: 50%; width: var(--surface-height, 100vh); height: var(--surface-width, 100vw); transform: translate(-50%, -50%) rotate(90deg); }
+      /* (right to left the touch controls stay put: the stick under the left thumb, the buttons top left, clear of the
+         host's corner at the top right; the words mirror: the chapter card on the right, below the host's corner, the
+         hourglass on the left, below the buttons) */
+      [dir="rtl"] #app.touch .chapter { left: auto; right: calc(12px + var(--surface-safe-right, 0px)); top: calc(60px + var(--surface-safe-top, 0px)); text-align: right; }
+      [dir="rtl"] #app.touch.portrait .rotate-tip { top: calc(152px + var(--surface-safe-top, 0px)); }
+
+      @media (max-height: 560px) {
+        .lang-grid { margin-top: 12px; gap: 8px; max-height: none; }
+        .lang-card { min-height: 52px; padding: 6px 10px; }
+        .screen { padding: 22px 28px 18px; }
+        .screen-title { font-size: 30px; }
+        .screen-buttons { margin: 16px 0 12px; }
+        .caption { bottom: 74px; }
+        .caption-body { font-size: 18px; }
+        .chapter-title { font-size: 24px; }
+      }
+      @media (max-height: 560px) {
+        .final-foot { font-size: 11px; line-height: 1.6; }
+      }
+      /* A phone held sideways (or any short window): the little planet's place in the title screen a little smaller, so
+         the way in and the hint under it stay whole on the screen (the band above still centred on the planet: the
+         spacer's middle 4 % below the screen's, as MenuView frames it). */
+      @media (max-height: 440px) and (min-aspect-ratio: 1/1) {
+        .menu-planet { height: 54%; }
+        .menu-band.top { flex-grow: 1.42; }
+      }
+      @media (max-width: 380px) {
+        .final-actions { flex-direction: column; align-items: stretch; }
+      }
+      @media (max-width: 720px) {
+        .opening-line { font-size: 22px; }
+        .opening-line[data-style="year"] { font-size: 48px; }
+        .caption-body { font-size: 18px; }
+      }
+    </style>
+    <script type="module" crossorigin src="./assets/main-BpZ3MrxS.js?v=33"></script>
+    <link rel="modulepreload" crossorigin href="./assets/modulepreload-polyfill-B5Qt9EMX.js">
+  <style>
+.vr-dock,.start-screen,.filter-editor{display:none!important}
+html.xr-only #viewport{opacity:0!important;pointer-events:none!important}
+#xr-wait{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#080708;color:#f7ecd7;font:clamp(18px,2.1vw,31px)/1.8 "Songti SC",serif;text-align:center;z-index:2147483647;letter-spacing:.09em;padding:8vw;white-space:pre-line}
+#xr-wait[hidden]{display:none}
+</style></head>
+  <body>
+    <!-- The page and the loading screen in the player's language, before anything else. -->
+    <!-- Fixed brand bumper; host must inject window.combos before this module. -->
+    <div id="viewport">
+      <div id="app">
+        <div id="boot-loading" data-combos-ui-region="modal" data-combos-ui-id="boot-loading">
+          <div class="boot-orb"></div>
+          <div class="boot-title"></div>
+          <div class="boot-text"></div>
+        </div>
+      </div>
+    </div>
+    <!-- A double-clicked index.html (file://): the browser refuses the game's own files there, so the loading screen
+         would wait for ever. Say instead which start file of this folder serves the game (public/start-game-*). -->
+    <script>
+      (function () {
+        if (location.protocol !== 'file:') return;
+        var screen = document.getElementById('boot-loading');
+        if (!screen) return;
+        var ua = navigator.userAgent || '';
+        var os = /Windows/i.test(ua) ? 'win' : /Macintosh|Mac OS X/i.test(ua) ? 'mac' : 'linux';
+        var zh = /^zh/i.test(navigator.language || '');
+        var file = { win: 'start-game-windows.bat', mac: 'start-game-mac.command', linux: './start-game-linux.sh' }[os];
+        var text = zh ? {
+          title: '迁徙',
+          lead: os === 'linux' ? ['请在终端里运行游戏文件夹中的', ''] : ['请回到游戏文件夹，双击', '开始游戏'],
+          why: '直接打开 index.html 时，浏览器会拦下游戏自己的文件，所以一直停在这里。启动文件会在这台电脑上开一个只有本机能访问的小服务器，再自动用浏览器打开游戏。玩的时候不要关掉它打开的窗口。',
+          first: {
+            win: '还没解压的话，先右键压缩包，选“全部解压缩”。第一次运行如果弹出“Windows 已保护你的电脑”，点“更多信息”，再点“仍要运行”。想在桌面上一键打开：右键这个文件，选“发送到”→“桌面快捷方式”。',
+            mac: '第一次打开时如果 Mac 提示无法打开或无法验证：按住 Control 键点按这个文件，选“打开”；macOS 15 及以上请到“系统设置”→“隐私与安全性”，点“仍要打开”。如果提示没有权限：打开“终端”，输入 sh 和一个空格，把这个文件拖进窗口，按回车。',
+            linux: '它用系统自带的 Perl（或 Python 3）。'
+          }[os],
+          folder: '游戏文件夹：'
+        } : {
+          title: 'Migration',
+          lead: os === 'linux' ? ['In a terminal, run ', ' in the game folder'] : ['Go back to the game folder and double-click ', ' to play'],
+          why: 'Opened straight from the disk, index.html cannot start the game: the browser blocks its files, so it waits here. The start file runs a small web server that only this computer can reach, then opens the game in your browser. Keep the window it opens while you play.',
+          first: {
+            win: 'Extract the whole package first if you have not (right-click it, Extract All). If Windows says it protected your PC the first time, click More info, then Run anyway. To start the game from the desktop: right-click the file, Send to, Desktop (create shortcut).',
+            mac: 'If the Mac will not open it the first time: Control-click the file and choose Open; on macOS 15 or later, go to System Settings, Privacy & Security, and click Open Anyway. If it says you lack permission: open Terminal, type sh and a space, drag the file into the window and press Return.',
+            linux: 'It uses the Perl (or Python 3) that comes with the system.'
+          }[os],
+          folder: 'Game folder: '
+        };
+        var folder = '';
+        try {
+          folder = decodeURIComponent(location.pathname).replace(/[^\/]*$/, '');
+          if (os === 'win') folder = (location.host ? '\\\\' + location.host : '') + folder.replace(/^\/(?=[A-Za-z]:)/, '').replace(/\//g, '\\');
+        } catch (error) {}
+        var line = function (className, content) {
+          var element = document.createElement('div');
+          element.className = className;
+          element.append.apply(element, content);
+          return element;
+        };
+        var name = document.createElement('span');
+        name.className = 'name';
+        name.textContent = file;
+        document.documentElement.lang = zh ? 'zh-CN' : 'en';
+        if (zh) document.documentElement.setAttribute('data-script', 'cjk');
+        document.title = text.title;
+        screen.classList.add('error');
+        screen.querySelector('.boot-title').textContent = text.title;
+        var box = line('boot-file', [
+          line('lead', [text.lead[0], name, text.lead[1]]),
+          line('note', [text.why]),
+          line('note', [text.first]),
+        ]);
+        if (folder) box.append(line('path', [text.folder + folder]));
+        screen.querySelector('.boot-text').replaceWith(box);
+      })();
+    </script>
+  <div id="xr-wait" role="status" hidden></div>
+<script>
+(()=>{
+ const status=document.getElementById("xr-wait");
+ const show=t=>{status.textContent=t;status.hidden=false};
+ let vr,first=true;
+ const token=new URLSearchParams(location.search).get("picoLaunch");
+ async function enter(){
+  if(!vr||vr.isPresenting||vr.startingSession)return;
+  if(!isSecureContext||!navigator.xr){show("请在支持 WebXR 的头显浏览器中打开《迁徙》");return}
+  const initial=first;first=false;
+  show("正在进入 VR…");
+  vr.lastEntryError31="";
+  try{await vr.enterVR()}catch{}
+  if(vr.isPresenting){status.hidden=true;return}
+  if(vr.lastEntryError31==="NotSupportedError"){show("未检测到可用的 VR 头显，连接后轻触重试");return}
+  show("轻触画面进入 VR");
+  if(initial&&token&&/^[0-9a-f]{32}$/.test(token))fetch("./pico/icon-192.png?xrReady="+token,{cache:"no-store"}).catch(()=>{})
+ }
+ window.startXR31=v=>{
+  vr=v;document.documentElement.classList.add("xr-only");
+  document.getElementById("viewport").inert=true;
+  enter()
+ };
+ window.xrEnded31=()=>show("轻触画面重新进入 VR");
+ const gate=e=>{
+  if(!vr||vr.isPresenting)return;
+  e.preventDefault();e.stopImmediatePropagation();
+  if(e.type==="click"||e.type==="keydown"&&!e.repeat&&["KeyV","Enter","Space"].includes(e.code))enter()
+ };
+ for(const type of ["click","keydown","keyup","pointerdown","pointerup","wheel"])window.addEventListener(type,gate,{capture:true,passive:false})
+})();
+</script>
+</body></html>

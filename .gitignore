@@ -1,0 +1,10 @@
+/.pico-env.json
+/.vibelab/
+/assets/
+.env*
+.gradle/
+**/build/
+local.properties
+*.jks
+*.keystore
+.DS_Store
