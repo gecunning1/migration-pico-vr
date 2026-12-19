@@ -1,25 +1,34 @@
 app:
   id: "7720557345490714650"
-  name: '迁徙'
-  slogan: '在一条无法回头的路上，走过四十年。'
+  name: 迁徙
+  slogan: 一条路，四十年
   description: |-
     【PICO Space Program 参赛作品】
-    《迁徙》是一款第一人称 3D 叙事步行游戏。你将从 1986 年的乡村出发，通过晾衣、包包子、收拾行李等日常互动走到 2026 年，在超现实空间与历史数据中重访四十年的个人记忆与时代变迁。
+    在线体验：https://gecunning1.github.io/migration-pico-vr/
+    请在支持 WebXR 的头显浏览器（如 PICO 浏览器）中打开，轻触进入 VR，同时扣下左右扳机开始。电脑及手机需连接兼容的 VR 运行环境，网页首次加载需要网络。
+    APK 下载：https://github.com/gecunning1/migration-pico-vr/releases/download/v1.0.0-pico-planet-test/migration-v1.0.0-pico-planet-debug.apk
+    《迁徙》是一款第一人称3D叙事步行游戏。玩家将从1986年的乡村出发，不断前进走向2026年。
+    通过日常互动亲历人生成长与时代变迁。游戏融合了独特的表现方式与真实历史数据，让个人记忆
+    与集体时代相互交织。在这条无法回头的路上，重新感受那些平凡却珍贵的瞬间。
   tags:
     - vibelab_server_all_apps_type_other
   category: game
-  icon: assets/icon.jpg
-  landscape: assets/poster.png
+  icon: uri:tos-cn-i-1f2op84boi/174f9227-f5c2-47cf-bd80-a52572b2a16d.png
+  landscape: uri:tos-cn-i-1f2op84boi/a3efc74e-526c-4633-b88b-b6b402767e7c.png
   detail_images:
-    - assets/detail-01.png
-    - assets/detail-02.png
-    - assets/detail-03.png
-    - assets/detail-04.png
-    - assets/detail-05.png
-  videos: []
+    - uri:tos-cn-i-1f2op84boi/68a9d72c-35e5-4e83-94ca-0e4505208703.png
+    - uri:tos-cn-i-1f2op84boi/9e35c689-40f1-4f6e-926d-e9d73e05c57c.png
+    - uri:tos-cn-i-1f2op84boi/76a4cf96-b84f-4b7e-9065-189f09899593.png
+    - uri:tos-cn-i-1f2op84boi/c6a2eb8a-1216-484f-bd60-4b01f70a7b0c.png
+    - uri:tos-cn-i-1f2op84boi/75cba17e-6dc4-4588-9c57-d2514a40136b.png
+  videos:
+    - file: uri:tos-cn-i-1f2op84boi/26c0e5a3-4bce-441b-b05b-eec8b29899e3.mp4
+      cover: uri:tos-cn-i-1f2op84boi/f780bfb8-1cca-49e5-b1fc-56566c692ff5.png
 version:
-  name: '1.0.0'
-  notes: '首次提交《迁徙》V33 WebXR 作品展示，包含 1986 至 2026 年的叙事步行体验。'
+  name: 1.0.0
+  notes: 首次提交《迁徙》V33 WebXR 作品展示，《迁徙》是一款第一人称3D叙事步行游戏。玩家将从1986年的乡村出发，不断前进走向2026年。通过日常互动亲历人生成长与时代变迁。游戏融合了独特的表现方式与真实历史数据，让个人记忆与集体时代相互交织。在这条无法回头的路上，重新感受那些平凡却珍贵的瞬间。
+  contact_email: 1419113179@qq.com
+  review_notes: 如果正式安装版无法运行，请改用 WebXR 版体验。
 build:
   repo_url: https://github.com/gecunning1/migration-pico-vr
   repo_visibility: public
@@ -27,4 +36,8 @@ build:
   ai_tool: Claude Code
   ai_model: Claude Opus 5.5
   features:
-    - none
+    - eye_tracking
+    - controller_support
+  teammates:
+    - 周业邦
+    - 刘安然
