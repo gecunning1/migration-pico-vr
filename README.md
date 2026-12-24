@@ -1,6 +1,12 @@
 # 迁徙 · V33 WebXR
 
-[在线体验《迁徙》](https://gecunning1.github.io/migration-pico-vr/) · [下载头显测试 APK（星球图标版）](https://github.com/gecunning1/migration-pico-vr/releases/download/v1.0.0-pico-planet-test/migration-v1.0.0-pico-planet-debug.apk) · [APK 发布与下载说明](https://github.com/gecunning1/migration-pico-vr/releases/tag/v1.0.0-pico-planet-test)
+## 📥 [直接下载《迁徙》Android APK（v1.0.0）](https://github.com/gecunning1/migration-pico-vr/releases/download/v1.0.0-pico-planet-test/migration-v1.0.0-pico-planet-debug.apk)
+
+**PICO 头显安装包 · 97.9 MiB · 星球图标版**
+
+下载后在兼容 PICO 头显上侧载安装，再从应用库打开《迁徙》。此 APK 为调试签名的 WebXR 启动版，使用 PICO 浏览器运行。
+
+[在线体验《迁徙》](https://gecunning1.github.io/migration-pico-vr/) · [APK 发布与下载说明](https://github.com/gecunning1/migration-pico-vr/releases/tag/v1.0.0-pico-planet-test)
 
 在支持 WebXR 的头显浏览器（如 PICO 浏览器）中打开在线体验链接，轻触进入 VR。同时扣下左右扳机开始旅程；单手按住扳机或握把拖动星球，B / Y 打开手记设置。网页首次加载需要网络。
 
